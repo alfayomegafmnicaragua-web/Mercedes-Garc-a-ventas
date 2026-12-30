@@ -1,0 +1,76 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mercedes Garcia Tienda</title>
+<style>
+:root{--a:#3b1f4a;--b:#f2a900;--s:#f5f1f7;--t:#221a27;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--t);background:#fff}
+header,footer{background:var(--a);color:#fff;padding:1rem 5%;display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:center}
+header a,footer a{color:#fff;text-decoration:none}nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.marca{font-weight:800;font-size:1.25rem}.marca img{height:56px}
+main{max-width:1100px;margin:auto;padding:1rem}
+.hero{background:var(--a) center/cover;color:#fff;padding:4rem 1.5rem;border-bottom:10px solid var(--b)}.hero h1{font-size:clamp(2.2rem,7vw,4rem);line-height:1.05;max-width:13ch;margin:0 0 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1.5rem}
+.foto{width:100%;aspect-ratio:1;object-fit:cover;background:var(--s);display:flex;align-items:center;justify-content:center;font-size:4rem;color:var(--a)}
+.prod h3{margin:.5rem 0 0}.precio{font-size:1.3rem;font-weight:800}.precio s{font-size:.9rem;font-weight:400}
+button,.btn{background:var(--b);color:var(--t);border:0;border-radius:4px;padding:.6rem 1rem;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;margin:2px}
+.sec{background:var(--s)}button:disabled{opacity:.4}
+input,select,textarea{font:inherit;padding:.5rem;max-width:100%}label{display:block;margin:.6rem 0}label>input:not([type=checkbox]),label>textarea,label>select{display:block;width:100%}
+.fila{display:flex;gap:.5rem;align-items:center;border-bottom:1px solid #ddd}.fila span{flex:1}
+dialog{width:min(92vw,520px);border:3px solid var(--a)}[hidden]{display:none}
+.flota{position:fixed;right:1rem;bottom:1rem;background:#146c43;color:#fff;padding:.8rem 1.2rem;border-radius:99px;text-decoration:none}
+</style></head><body>
+<header id="cab"></header><main id="m"></main><footer id="pie"></footer>
+<dialog id="dlg"><h2>Su pedido</h2><div id="items"></div><button id="env">Enviar pedido por WhatsApp</button><button class="sec" onclick="dlg.close()">Cerrar</button></dialog>
+<script>
+const $=i=>document.getElementById(i);
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const poner=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const P=(id,nombre,cat,precio,antes,destacado,icono)=>({id,nombre,cat,precio,antes,stock:5,destacado,activo:true,icono,descripcion:'Producto de ejemplo. Cámbielo desde el panel.',foto:''});
+let D=leer('mg_datos',{aj:{eslogan:'Todo lo que buscas, en un solo lugar',bienvenida:'Variedades para su hogar y su familia.',moneda:'C$',whatsapp:'',telefono:'',direccion:'',facebook:'',instagram:'',logo:'',banner:''},
+cats:['Hogar y cocina','Electrónica y accesorios','Belleza y cuidado personal','Ropa y accesorios','Juguetes y entretenimiento','Herramientas','Accesorios personales','Otros productos'].map((n,i)=>({id:i+1,nombre:n})),
+prod:[P(1,'Juego de ollas',1,1450,1700,true,'🍲'),P(2,'Audífonos inalámbricos',2,550,0,true,'🎧'),P(3,'Set de brochas',3,220,280,false,'🖌️'),P(4,'Mochila',4,480,0,true,'🎒'),P(5,'Carro de juguete',5,190,0,false,'🚗'),P(6,'Caja de herramientas',6,890,990,false,'🧰')],
+pub:[{id:1,titulo:'Ofertas de fin de año',tipo:'Ofertas',fecha:'2026-12-30',texto:'Publicación de ejemplo. Edítela desde el panel.',activo:true,foto:''}]});
+let C=leer('mg_carrito',{}),edit=0,filtro={t:'',c:''};
+const A=()=>D.aj,dinero=v=>h(A().moneda)+(+v).toFixed(2),wa=()=>A().whatsapp.replace(/\D/g,'');
+const img=x=>x.foto?`<img class="foto" src="${h(x.foto)}" alt="${h(x.titulo||x.nombre)}">`:`<div class="foto">${h(x.icono||'🛍️')}</div>`;
+const web=u=>/^https?:\/\//.test(u);
+const abrir=m=>{if(!wa()){alert('Falta el número de WhatsApp. Escríbalo en el panel, en Ajustes.');return}open('https://wa.me/'+wa()+'?text='+encodeURIComponent(m))};
+const ficha=p=>`<article class="prod">${img(p)}<h3>${h(p.nombre)}</h3><small>${h(D.cats.find(c=>c.id==p.cat)?.nombre)}</small><p>${h(p.descripcion)}</p><p class="precio">${dinero(p.precio)} ${+p.antes>+p.precio?`<s>${dinero(p.antes)}</s>`:''}</p><p>${p.stock>0?'Disponible':'Agotado'}</p><button onclick="set(${p.id},(C[${p.id}]||0)+1)" ${p.stock>0?'':'disabled'}>Agregar al carrito</button><button class="sec" onclick="consultar(${p.id})">Consultar</button></article>`;
+const consultar=i=>abrir('Hola, quiero consultar por: '+D.prod.find(p=>p.id==i).nombre);
+function set(i,n){const p=D.prod.find(x=>x.id==i);if(p&&p.activo&&p.stock>0&&n>0)C[i]=Math.min(n,p.stock);else delete C[i];carro()}
+function pedido(){let t=0,l=[];for(const i in C){const p=D.prod.find(x=>x.id==i);if(!p||!p.activo||p.stock<1){delete C[i];continue}const n=C[i]=Math.min(C[i],p.stock),s=n*p.precio;t+=s;l.push({i,p,n,s})}return{t,l}}
+function carro(){const{t,l}=pedido();$('items').innerHTML=l.map(x=>`<div class="fila"><span>${h(x.p.nombre)}: ${dinero(x.s)}</span><button onclick="set(${x.i},${x.n-1})">−</button>${x.n}<button onclick="set(${x.i},${x.n+1})">+</button><button class="sec" onclick="set(${x.i},0)">Quitar</button></div>`).join('')+`<h3>${l.length?'Total: '+dinero(t):'El carrito está vacío'}</h3>`;if($('n'))$('n').textContent=l.reduce((a,x)=>a+x.n,0);poner('mg_carrito',C)}
+$('env').onclick=()=>{const{t,l}=pedido();if(l.length)abrir('Hola, quiero hacer este pedido:\n'+l.map(x=>`${x.n} x ${x.p.nombre} = ${A().moneda}${x.s.toFixed(2)}`).join('\n')+`\nTotal: ${A().moneda}${t.toFixed(2)}`)};
+function lista(){const l=D.prod.filter(p=>p.activo&&(!filtro.c||p.cat==filtro.c)&&(p.nombre+p.descripcion).toLowerCase().includes(filtro.t.toLowerCase()));$('todos').innerHTML=l.map(ficha).join('')||'<p>No hay productos con esa búsqueda.</p>'}
+const recientes=()=>D.pub.filter(x=>x.activo).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
+function inicio(){const act=D.prod.filter(p=>p.activo),sec=(id,t,l)=>l.length?`<section id="${id}"><h2>${t}</h2><div class="grid">${l.map(ficha).join('')}</div></section>`:'';
+$('m').innerHTML=`<div class="hero"><h1>${h(A().eslogan)}</h1><p>${h(A().bienvenida)}</p><a class="btn" href="#catalogo">Explorar productos</a></div>${sec('destacados','Productos destacados',act.filter(p=>p.destacado))}${sec('ofertas','Ofertas especiales',act.filter(p=>+p.antes>+p.precio))}
+<section id="catalogo"><h2>Catálogo</h2><input type="search" placeholder="Buscar productos" value="${h(filtro.t)}" oninput="filtro.t=value;lista()"> <select onchange="filtro.c=value;lista()"><option value="">Todas las categorías</option>${D.cats.map(c=>`<option value="${c.id}" ${filtro.c==c.id?'selected':''}>${h(c.nombre)}</option>`).join('')}</select><div class="grid" id="todos"></div></section>
+<section id="publicaciones"><h2>Publicaciones y novedades</h2><div class="grid">${recientes().map(x=>`<article class="prod">${img(x)}<h3>${h(x.titulo)}</h3><small>${h(x.tipo)}, ${h(x.fecha)}</small><p><a href="#pub/${x.id}">Leer publicación</a></p></article>`).join('')}</div></section>`;
+if(A().banner)document.querySelector('.hero').style.backgroundImage=`linear-gradient(#2b1538bb,#2b1538bb),url("${A().banner}")`;lista()}
+function detalle(i){const x=recientes().find(p=>p.id==i);if(!x)return inicio();const t=x.titulo+'\n'+x.texto+(web(location.href)?'\n'+location.href:'');
+$('m').innerHTML=`<h1>${h(x.titulo)}</h1><p>${h(x.tipo)}, ${h(x.fecha)}</p><div style="max-width:480px">${img(x)}</div><p style="white-space:pre-line">${h(x.texto)}</p><a class="btn" target="_blank" href="https://wa.me/?text=${encodeURIComponent(t)}">Compartir en WhatsApp</a>${web(location.href)?`<a class="btn" target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}">Compartir en Facebook</a>`:''}`}
+const F={productos:['prod',[['nombre','Nombre'],['descripcion','Descripción','area'],['precio','Precio','number'],['antes','Precio anterior (oferta)','number'],['cat','Categoría','cat'],['stock','Existencias','number'],['foto','Fotografía','file'],['destacado','Destacado','check'],['activo','Visible','check']]],
+publicaciones:['pub',[['titulo','Título'],['texto','Contenido','area'],['tipo','Categoría','tipo'],['fecha','Fecha','date'],['foto','Fotografía','file'],['activo','Publicada','check']]],
+categorias:['cats',[['nombre','Nombre']]],
+ajustes:['aj',['eslogan','bienvenida','moneda','whatsapp','telefono','direccion','facebook','instagram'].map(k=>[k,k[0].toUpperCase()+k.slice(1)+(k=='whatsapp'?' (con 505)':'')]).concat([['logo','Logotipo','file'],['banner','Banner','file']])]};
+function campo([k,l,t='text'],r){const v=r[k]??(k=='activo'?true:k=='stock'?1:k=='fecha'?new Date().toLocaleDateString('en-CA'):'');
+if(t=='area')return`<label>${l}<textarea name="${k}" rows="4">${h(v)}</textarea></label>`;
+if(t=='check')return`<label>${l} <input type="checkbox" name="${k}" ${v?'checked':''}></label>`;
+if(t=='cat'||t=='tipo'){const o=t=='cat'?D.cats.map(c=>[c.id,c.nombre]):['Nuevos productos','Ofertas','Descuentos','Promociones','Anuncios','Novedades'].map(x=>[x,x]);return`<label>${l}<select name="${k}">${o.map(([a,b])=>`<option value="${h(a)}" ${v==a?'selected':''}>${h(b)}</option>`).join('')}</select></label>`}
+if(t=='file')return`<label>${l}<input type="file" accept="image/*" name="${k}"></label>`;
+return`<label>${l}<input type="${t}" name="${k}" value="${h(v)}" ${t=='number'?'min="0" step="0.01"':''} ${['nombre','titulo','precio','stock','fecha'].includes(k)?'required':''}></label>`}
+const reducir=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const e=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*e;c.height=i.height*e;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/webp',.8));URL.revokeObjectURL(i.src)};i.onerror=no;i.src=URL.createObjectURL(f)});
+function guardar(){if(!poner('mg_datos',D))alert('No se pudo guardar de forma permanente: almacenamiento lleno o bloqueado.')}
+function panel(s='inicio'){const nav=['inicio','productos','categorias','publicaciones','ajustes'].map(x=>`<a class="btn sec" href="#admin/${x}" onclick="edit=0">${x}</a>`).join('');$('m').innerHTML=`<h1>Panel administrativo</h1>${nav}`;
+if(!F[s]){$('m').innerHTML+='<div class="grid">'+[['Productos',D.prod.length],['Publicaciones',D.pub.length],['Disponibles',D.prod.filter(p=>p.activo&&p.stock>0).length],['Sin existencias',D.prod.filter(p=>p.stock<=0).length],['Publicaciones activas',recientes().length]].map(([a,b])=>`<div><h2>${b}</h2>${a}</div>`).join('')+'</div>'+[['Últimos productos',D.prod,'nombre'],['Últimas publicaciones',D.pub,'titulo']].map(([t,l,k])=>`<h2>${t}</h2>`+l.slice(-5).reverse().map(x=>`<p>${h(x[k])}</p>`).join('')).join('');return}
+const[k,campos]=F[s],uno=k=='aj',r=uno?D.aj:D[k].find(x=>x.id==edit)||{};
+$('m').insertAdjacentHTML('beforeend',`<form id="f">${campos.map(c=>campo(c,r)).join('')}<button>Guardar</button></form>`+(uno?'':D[k].map(x=>`<div class="fila"><span>${h(x.nombre||x.titulo)}</span><button data-e="${x.id}">Editar</button><button class="sec" data-b="${x.id}">Eliminar</button></div>`).join('')));
+$('f').onsubmit=async ev=>{ev.preventDefault();const n=uno?{...D.aj}:{...r,id:r.id||Date.now()};try{for(const[c,,t]of campos){const el=ev.target.elements[c];if(t=='file'){if(el.files[0])n[c]=await reducir(el.files[0])}else n[c]=t=='check'?el.checked:t=='number'?+el.value:el.value.trim()}}catch(e){alert('No se pudo leer la foto.');return}
+if(uno)D.aj=n;else{const i=D[k].findIndex(x=>x.id==n.id);i<0?D[k].push(n):D[k][i]=n}edit=0;guardar();ruta()};
+$('m').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{edit=+b.dataset.e;panel(s);scrollTo(0,0)});
+$('m').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(b.textContent=='Eliminar'){b.textContent='Confirmar';return}D[k]=D[k].filter(x=>x.id!=b.dataset.b);guardar();ruta()})}
+function ruta(){const[a,b]=location.hash.slice(1).split('/');
+$('cab').innerHTML=`<a class="marca" href="#">${A().logo?`<img src="${h(A().logo)}" alt="Mercedes Garcia Tienda">`:'MERCEDES GARCIA TIENDA'}</a><nav><a href="#catalogo">Productos</a><a href="#ofertas">Ofertas</a><a href="#publicaciones">Publicaciones</a><a href="#contacto">Contacto</a><a href="#admin">Panel</a><button onclick="carro();dlg.showModal()">Carrito (<span id="n">0</span>)</button></nav>`;
+$('pie').innerHTML=`<div id="contacto"><b>Mercedes Garcia Tienda</b><br>${h(A().direccion)} ${h(A().telefono)}</div><div>${['facebook','instagram'].filter(k=>web(A()[k])).map(k=>`<a href="${h(A()[k])}">${k}</a> `).join('')}</div>${wa()?`<a class="flota" href="https://wa.me/${wa()}">WhatsApp</a>`:''}`;
+if(a=='admin')panel(b);else if(a=='pub')detalle(b);else inicio();carro();a&&$(a)?$(a).scrollIntoView():scrollTo(0,0)}
+onhashchange=ruta;ruta();
+</script></body></html>

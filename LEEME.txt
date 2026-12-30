@@ -1,6 +1,3 @@
-Requisitos: hosting con PHP 8 (extensiones PDO SQLite y fileinfo) y Apache.
-1. Suba el contenido de esta carpeta a public_html. Las carpetas data y uploads deben permitir escritura.
-2. El panel está en /admin y NO tiene contraseña. Cambie el nombre de la carpeta admin por uno difícil de adivinar.
-3. En Ajustes: escriba su WhatsApp y suba el logo y el banner.
-Prueba en su computadora:  php -S localhost:8000
-Copias de seguridad: guarde data/tienda.db y la carpeta uploads.
+Abra index.html con doble clic. El panel está en el enlace "Panel" (index.html#admin), sin contraseña.
+IMPORTANTE: en esta versión los cambios se guardan solo en el navegador y equipo donde los haga. Sus clientes no los verán.
+Para vender en internet use la versión con base de datos (PHP).
